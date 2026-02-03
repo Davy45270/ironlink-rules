@@ -1,0 +1,78 @@
+name: Sync Rules
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        repo:
+          - ironlink
+          - ironlink-ui
+          - uc01-gouvernance-multiproj
+          - uc02-backlog-roadmap
+          - uc03-methodos-kanban-scrum-safe
+          - uc04-gantt-planning
+          - uc05-devsecops-integre
+          - uc06-vulnerabilites-risques
+          - uc07-acces-conformite
+          - uc08-dependances-interprojets
+          - uc09-reporting-kpis
+          - uc10-incidents-postmortems
+          - uc11-policies-gates
+          - uc12-collab-notifs
+    steps:
+      - name: Checkout rules repo
+        uses: actions/checkout@v4
+        with:
+          path: rules
+
+      - name: Checkout target repo
+        uses: actions/checkout@v4
+        with:
+          repository: Davy45270/${{ matrix.repo }}
+          token: ${{ secrets.RULES_SYNC_TOKEN }}
+          path: target
+
+      - name: Apply rules
+        run: |
+          cd rules
+          python3 - <<'PY'
+          import shutil
+          from pathlib import Path
+          rules_dir = Path('rules')
+          target = Path('../target')
+          manifest = rules_dir / 'MANIFEST.txt'
+          for line in manifest.read_text().splitlines():
+            if not line.strip():
+              continue
+            src = rules_dir / line
+            dst = target / line
+            if src.is_dir():
+              if dst.exists():
+                shutil.rmtree(dst)
+              shutil.copytree(src, dst)
+            else:
+              dst.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(src, dst)
+          PY
+
+      - name: Commit & push
+        run: |
+          cd target
+          git config user.name "IronLink Rules Bot"
+          git config user.email "rules-bot@ironlink.local"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes"
+            exit 0
+          fi
+          git commit -m "chore: sync global rules"
+          git push

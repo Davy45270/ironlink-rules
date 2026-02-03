@@ -1,0 +1,13 @@
+ARCHITECTURE.md
+DEVELOPMENT.md
+TESTING.md
+SECURITY.md
+CONTRIBUTING.md
+CODEOWNERS
+.editorconfig
+.prettierrc
+.pre-commit-config.yaml
+docs/architecture
+docs/engineering
+docs/testing
+docs/operations
